@@ -17,17 +17,28 @@ Aplicație web pentru gestionarea inspecțiilor de teren cu conectivitate instab
 ├── .gitignore
 ├── package.json
 ├── docs/
-│   └── architecture.md
+│   ├── adr/
+│   ├── packages/
+│   ├── architecture.md
+│   └── requirements.md
 ├── src/
 │   ├── config/
 │   │   └── database.js
 │   ├── controllers/
-│   │   └── auth.controller.js
+│   │   ├── assignment.controller.js
+│   │   ├── auth.controller.js
+│   │   ├── inspection.controller.js
+│   │   └── template.controller.js
 │   ├── db/
-│   │   └── seed.js
+│   │   ├── seed.js
+│   │   └── transaction.js
+│   ├── domain/
+│   │   ├── checklist.js
+│   │   └── inspectionWorkflow.js
 │   ├── middleware/
 │   │   ├── auth.js
-│   │   └── errorHandler.js
+│   │   ├── errorHandler.js
+│   │   └── requireJson.js
 │   ├── models/
 │   │   ├── Answer.js
 │   │   ├── Assignment.js
@@ -37,11 +48,25 @@ Aplicație web pentru gestionarea inspecțiilor de teren cu conectivitate instab
 │   │   ├── User.js
 │   │   └── index.js
 │   ├── routes/
-│   │   └── auth.routes.js
+│   │   ├── assignment.routes.js
+│   │   ├── auth.routes.js
+│   │   ├── inspection.routes.js
+│   │   └── template.routes.js
+│   ├── services/
+│   │   └── inspection.service.js
+│   ├── utils/
+│   │   ├── httpError.js
+│   │   └── request.js
 │   ├── app.js
 │   └── server.js
 └── tests/
-    └── auth.test.js
+    ├── auth.test.js
+    ├── contract.test.js
+    ├── domain.test.js
+    ├── helpers.js
+    ├── inspections.test.js
+    ├── sync.test.js
+    └── templates-assignments.test.js
 ```
 
 ## Instalare și configurare locală
@@ -106,6 +131,27 @@ Testele folosesc o bază de date SQLite în memorie (`:memory:`), deci nu modifi
 | `POST` | `/api/auth/login` | Public | Autentificare și emitere token JWT |
 | `GET` | `/api/auth/me` | Autentificat | Returnează profilul utilizatorului curent (fără `passwordHash`) |
 | `GET` | `/api/auth/admin-check` | Doar `admin` | Verificare autorizare pe rol privilegiat |
+
+## Endpoint-uri implementate (M2 — Inspecții & OFF)
+
+Toate cer autentificare. Un inspector vede doar asignările și inspecțiile proprii.
+
+| Metodă | Rută | Acces | Descriere |
+| --- | --- | --- | --- |
+| `GET` | `/api/templates`, `/api/templates/:id` | Autentificat | Listă (`q`, sortare, paginare) și detalii |
+| `POST` / `PATCH` / `DELETE` | `/api/templates`, `/api/templates/:id` | Doar `admin` | Gestionare șabloane |
+| `GET` | `/api/assignments`, `/api/assignments/:id` | Autentificat | Listă (`status`, `templateId`, `inspectorId`, `q`) și detalii |
+| `POST` / `PATCH` / `DELETE` | `/api/assignments`, `/api/assignments/:id` | Doar `admin` | Gestionare asignări |
+| `GET` | `/api/inspections`, `/api/inspections/:id` | Autentificat | Listă (`status`, `assignmentId`, `templateId`, `inspectorId`, `q`) și detalii cu răspunsuri |
+| `POST` | `/api/inspections` | Doar `inspector` | Creare draft, idempotentă pe `clientId` |
+| `PATCH` / `DELETE` | `/api/inspections/:id` | Doar `inspector` | Editare (cu `version`) și ștergere draft |
+| `GET` | `/api/inspections/:id/answers` | Autentificat | Răspunsurile inspecției |
+| `PUT` / `DELETE` | `/api/inspections/:id/answers/:itemKey` | Doar `inspector` | Un singur răspuns (`version` în body, respectiv `?version=`) |
+| `POST` | `/api/inspections/:id/submit` | Doar `inspector` | `draft` → `submitted` |
+| `POST` | `/api/inspections/:id/review`, `/api/inspections/:id/reject` | Doar `admin` | `submitted` → `reviewed` / `rejected` |
+| `POST` | `/api/inspections/sync` | Doar `inspector` | Sincronizare offline în lot — vezi [docs/packages/off.md](docs/packages/off.md) |
+
+Parametri comuni pentru liste: `page`, `pageSize` (max. 100), `sort`, `order=asc|desc`. Regulile și fluxurile sunt descrise în [docs/requirements.md](docs/requirements.md).
 
 ## Securitate de bază
 
