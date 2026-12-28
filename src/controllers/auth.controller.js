@@ -25,13 +25,19 @@ export async function register(req, res) {
 
   if (!email || !password || !fullName) {
     return res.status(400).json({
-      error: 'Câmpurile email, password și fullName sunt obligatorii.',
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Câmpurile email, password și fullName sunt obligatorii.',
+      },
     });
   }
 
   if (String(password).length < 6) {
     return res.status(400).json({
-      error: 'Parola trebuie să aibă cel puțin 6 caractere.',
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Parola trebuie să aibă cel puțin 6 caractere.',
+      },
     });
   }
 
@@ -52,7 +58,10 @@ export async function login(req, res) {
 
   if (!email || !password) {
     return res.status(400).json({
-      error: 'Câmpurile email și password sunt obligatorii.',
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Câmpurile email și password sunt obligatorii.',
+      },
     });
   }
 
@@ -61,12 +70,16 @@ export async function login(req, res) {
   });
 
   if (!user) {
-    return res.status(401).json({ error: 'Email sau parolă incorecte.' });
+    return res.status(401).json({
+      error: { code: 'INVALID_CREDENTIALS', message: 'Email sau parolă incorecte.' },
+    });
   }
 
   const isMatch = await bcrypt.compare(password, user.passwordHash);
   if (!isMatch) {
-    return res.status(401).json({ error: 'Email sau parolă incorecte.' });
+    return res.status(401).json({
+      error: { code: 'INVALID_CREDENTIALS', message: 'Email sau parolă incorecte.' },
+    });
   }
 
   const token = signToken(user);
@@ -76,7 +89,9 @@ export async function login(req, res) {
 export async function me(req, res) {
   const user = await User.findByPk(req.user.id);
   if (!user) {
-    return res.status(404).json({ error: 'Utilizatorul nu a fost găsit.' });
+    return res.status(404).json({
+      error: { code: 'NOT_FOUND', message: 'Utilizatorul nu a fost găsit.' },
+    });
   }
   return res.json({ user: sanitizeUser(user) });
 }

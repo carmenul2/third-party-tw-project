@@ -3,7 +3,9 @@ import jwt from 'jsonwebtoken';
 export function authenticate(req, res, next) {
   const header = req.headers.authorization;
   if (!header?.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Token lipsă sau invalid.' });
+    return res.status(401).json({
+      error: { code: 'UNAUTHORIZED', message: 'Token lipsă sau invalid.' },
+    });
   }
 
   const token = header.slice(7);
@@ -12,7 +14,9 @@ export function authenticate(req, res, next) {
     req.user = { id: payload.sub, email: payload.email, role: payload.role };
     next();
   } catch {
-    return res.status(401).json({ error: 'Token expirat sau invalid.' });
+    return res.status(401).json({
+      error: { code: 'TOKEN_INVALID', message: 'Token expirat sau invalid.' },
+    });
   }
 }
 
@@ -20,7 +24,7 @@ export function authorize(...allowedRoles) {
   return (req, res, next) => {
     if (!req.user || !allowedRoles.includes(req.user.role)) {
       return res.status(403).json({
-        error: 'Nu ai permisiunea necesară pentru această operație.',
+        error: { code: 'FORBIDDEN', message: 'Nu ai permisiunea necesară pentru această operație.' },
       });
     }
     next();

@@ -89,8 +89,8 @@ async function runSeed() {
   // 4. Inspecții (32 — peste minimul de 30) + răspunsuri
   const statuses = ['draft', 'submitted', 'reviewed', 'rejected'];
   for (let i = 1; i <= 32; i++) {
-    const inspector = inspectors[i % inspectors.length];
     const assignment = assignments[i % assignments.length];
+    const inspector = inspectors.find((u) => u.id === assignment.inspectorId);
     const status = statuses[i % statuses.length];
     const template = templates.find((t) => t.id === assignment.templateId);
 
