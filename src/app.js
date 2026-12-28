@@ -1,7 +1,11 @@
 import express from 'express';
 import cors from 'cors';
 import authRoutes from './routes/auth.routes.js';
+import templateRoutes from './routes/template.routes.js';
+import assignmentRoutes from './routes/assignment.routes.js';
+import inspectionRoutes from './routes/inspection.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { errorBody } from './utils/httpError.js';
 
 const app = express();
 
@@ -11,16 +15,19 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: '1mb' })); // un lot de sincronizare depășește limita implicită de 100kb
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/templates', templateRoutes);
+app.use('/api/assignments', assignmentRoutes);
+app.use('/api/inspections', inspectionRoutes);
 
 app.use((req, res) => {
-  res.status(404).json({ error: 'Ruta nu a fost găsită.' });
+  res.status(404).json(errorBody('not_found', 'Ruta nu a fost găsită.'));
 });
 
 app.use(errorHandler);

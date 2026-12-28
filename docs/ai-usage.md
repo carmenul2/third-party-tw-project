@@ -30,12 +30,12 @@
 
 ### Persoana 2 — Core Inspecții & pregătirea pachetului `OFF`
 
-- **Cerință:** *(de completat de Persoana 2)*
-- **Intervenția AI:** *(de completat)*
-- **Inspecție:** *(de completat)*
-- **Defect / limitare întâlnită:** *(de completat)*
-- **Remediere:** *(de completat)*
-- **Rezultat:** *(de completat)*
+- **Cerință:** O inspecție completată offline și retrimisă nu trebuie să producă duplicate, iar modificările concurente trebuie tratate după o politică explicită.
+- **Intervenția AI:** Claude a citit specificația și codul existent, apoi a generat rutele pentru șabloane, asignări, inspecții și răspunsuri, endpoint-ul de sincronizare, testele și documentația pachetului `OFF`.
+- **Inspecție:** Am rulat proiectul local (`npm install`, `npm run seed`, `npm test`): 56/56 teste trecute. Am dezactivat temporar verificarea `sameContent` din `applySyncItem`: au picat 4 teste, deoarece serverul răspundea `conflict` în loc să recunoască inspecția retrimisă. Am refăcut codul și toate testele au trecut din nou.
+- **Defect / limitare întâlnită:** Politica simplă „versiune diferită = conflict” dă un conflict fals. Dacă serverul salvează o editare (versiunea 1 → 2), dar răspunsul se pierde, clientul retrimite cu versiunea 1 și intră în conflict cu propria modificare.
+- **Remediere:** În `applySyncItem`, conținutul este comparat (`sameContent`) înaintea versiunii. Conținutul identic este tratat ca retransmisie (`duplicate`); doar conținutul diferit pe o versiune veche este conflict.
+- **Rezultat:** Scenariul este acoperit de testul „o editare al cărei răspuns s-a pierdut nu devine conflict la retransmisie”. Cu verificarea dezactivată intenționat, pică 4 teste din `tests/sync.test.js`.
 
 ---
 
