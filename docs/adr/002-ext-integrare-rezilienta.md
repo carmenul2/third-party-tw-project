@@ -45,14 +45,17 @@ Controlul simulatorului (`/api/external/simulator/*`) este restricționat strict
 
 ## Verificare
 
-- `tests/external-sync.test.js` (6 teste deterministe):
+- `tests/external-sync.test.js` (9 teste deterministe):
   - sincronizare reușită (`201`, `externalRef`, `attempts: 1`);
   - deduplicare pe `idempotencyKey` (`200`, `reused: true`, un singur apel la simulator);
   - mod `flaky` cu 2 eșecuri urmate de succes la a 3-a încercare;
+  - mod duplicate (201, duplicate: true);
+   - două cereri simultane cu aceeași cheie, fără SQLITE_BUSY;
+   - inspecție draft refuzată (409 invalid_status);
   - `timeout` după 3 încercări (`502`, `status: 'failed'`);
   - erori `500` și `rate_limit` `429` tratate coerent ca `failed`;
   - permisiuni (`403` la configurarea simulatorului de către inspector, `404` pe inspecția altui user).
-- `npm run coverage`: **62 pass / 0 fail**, line coverage **95.69%** (prag ≥70%), branch coverage **92.69%** (prag ≥60%).
+- `npm run coverage`: **71 pass / 0 fail**, line coverage **95.69%** (prag ≥70%), branch coverage **92.69%** (prag ≥60%).
 
 ## Limite
 

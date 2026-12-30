@@ -18,6 +18,7 @@ Necesită autentificare. Un inspector poate sincroniza doar inspecțiile proprii
   - `200` — cheie deja sincronizată (`reused: true`, `duplicate: true`), fără un nou apel la simulator.
   - `502` — eșec după epuizarea încercărilor (`log.status: "failed"`, `attempts: 3`, `lastError` salvat).
   - `409` — `idempotency_conflict` dacă cheia aparține altei inspecții.
+  - `409` — `invalid_status` dacă inspecția nu este submitted sau reviewed.
 
 ## Controlul simulatorului (doar `admin`)
 

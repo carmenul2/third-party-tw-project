@@ -16,12 +16,17 @@ Comenzi:
    - sincronizare cu succes (`201`, `status: synced`, `externalRef`)
    - deduplicare pe `idempotencyKey` (`200`, `reused: true`, fără apel suplimentar)
    - mod `flaky` (retry cu backoff exponențial, reușește la a 3-a încercare)
+   - mod duplicate (201, duplicate: true)
+   - două cereri simultane cu aceeași cheie, fără SQLITE_BUSY
+   - inspecție draft refuzată (409 invalid_status)
    - `timeout` (întrerupere cu `AbortController`, `status: failed` după 3 încercări)
    - erori `500` și rate limit `429` (`502`, `status: failed`)
    - permisiuni (inspectorul primește `403` la configurarea simulatorului și `404` pe inspecțiile altui user)
 
+6. Raport central & utilizatori (tests/reports-users.test.js) — totaluri, filtre, acces doar pentru admin
+
 ## Rezultate coverage (M2)
-- Total teste: **71 pass / 0 fail** (13 suite)
+- Total teste: **71 pass / 0 fail** (15 suite)
 - Line coverage: **95.69%** (prag ≥70%)
 - Branch coverage: **92.69%** (prag ≥60%)
 - Function coverage: **97.18%**

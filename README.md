@@ -2,6 +2,14 @@
 
 Aplicație web pentru gestionarea inspecțiilor de teren cu conectivitate instabilă (Tema 7, Tehnologii Web 2026–2027), cu pachetele arhitecturale **OFF** (funcționare offline și sincronizare) și **EXT** (integrare externă rezilientă).
 
+## Studenți
+- Ulmeanu Andreea-Carmen
+- Vîrdol Maria-Letiția
+- Vlad Ruxandra-Maria
+
+Grupa: 1089
+Seria: F
+
 ## Tehnologii utilizate
 
 - **JavaScript** (ES Modules, fără TypeScript)
