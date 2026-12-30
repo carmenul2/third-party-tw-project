@@ -1,10 +1,12 @@
 import { ExternalSyncLog, Inspection } from '../models/index.js';
+import { withWriteTransaction } from '../db/transaction.js';
 import { externalSimulator } from './externalSimulator.js';
 import { HttpError } from '../utils/httpError.js';
 
 const DEFAULT_TIMEOUT_MS = 150;
 const DEFAULT_MAX_ATTEMPTS = 3;
 const DEFAULT_BASE_BACKOFF_MS = 15;
+const SYNCABLE_STATUSES = ['submitted', 'reviewed'];
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -37,7 +39,8 @@ async function callWithTimeout(simulator, { idempotencyKey, payload }, timeoutMs
 
 /**
  * Sincronizează o inspecție către serviciul extern (simulator) în mod rezilient:
- * - deduplicare pe idempotencyKey
+ * - permite doar inspecții submitted / reviewed
+ * - deduplicare pe idempotencyKey (protejată cu withWriteTransaction)
  * - timeout per apel
  * - retry limitat cu backoff exponențial
  * - persistență în ExternalSyncLog (status, attempts, lastError, externalRef)
@@ -58,46 +61,63 @@ export async function syncInspectionToExternal({
     throw new HttpError(404, 'not_found', 'Inspecția nu a fost găsită.');
   }
 
+  // Doar inspecțiile trimise sau verificate pot fi sincronizate extern
+  if (!SYNCABLE_STATUSES.includes(inspection.status)) {
+    throw new HttpError(
+      409,
+      'invalid_status',
+      `Doar inspecțiile „submitted” sau „reviewed” pot fi sincronizate extern (stare curentă: „${inspection.status}”).`
+    );
+  }
+
   const key = idempotencyKey || `insp-${inspection.id}-v${inspection.version || 1}`;
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const maxAttempts = options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
   const baseBackoffMs = options.baseBackoffMs ?? DEFAULT_BASE_BACKOFF_MS;
   const simulator = options.simulator ?? externalSimulator;
 
-  // Căutăm sau creăm log-ul de sincronizare (idempotență la nivel de DB)
-  const [log, created] = await ExternalSyncLog.findOrCreate({
-    where: { idempotencyKey: key },
-    defaults: {
-      inspectionId: inspection.id,
-      idempotencyKey: key,
-      status: 'pending',
-      attempts: 0,
-      lastError: null,
-      externalRef: null,
-    },
+  // Punem crearea/citirea și trecerea în pending într-o tranzacție serializată de scriere
+  // ca să evităm SQLITE_BUSY la două cereri simultane.
+  const prep = await withWriteTransaction(async (transaction) => {
+    const [log, created] = await ExternalSyncLog.findOrCreate({
+      where: { idempotencyKey: key },
+      defaults: {
+        inspectionId: inspection.id,
+        idempotencyKey: key,
+        status: 'pending',
+        attempts: 0,
+        lastError: null,
+        externalRef: null,
+      },
+      transaction,
+    });
+
+    if (!created && log.inspectionId !== inspection.id) {
+      throw new HttpError(
+        409,
+        'idempotency_conflict',
+        'Cheia de idempotență este deja folosită pentru altă inspecție.'
+      );
+    }
+
+    if (log.status === 'synced' && log.externalRef) {
+      return { log, alreadySynced: true };
+    }
+
+    log.status = 'pending';
+    await log.save({ transaction });
+    return { log, alreadySynced: false };
   });
 
-  // Prevenim folosirea unei chei care aparține altei inspecții
-  if (!created && log.inspectionId !== inspection.id) {
-    throw new HttpError(
-      409,
-      'idempotency_conflict',
-      'Cheia de idempotență este deja folosită pentru altă inspecție.'
-    );
-  }
-
-  // Dacă a fost deja sincronizată cu succes, returnăm direct rezultatul (deduplicare)
-  if (log.status === 'synced' && log.externalRef) {
+  if (prep.alreadySynced) {
     return {
-      log,
+      log: prep.log,
       duplicate: true,
       reused: true,
     };
   }
 
-  // Dacă log-ul fusese marcat 'failed' anterior, îl trecem înapoi în 'pending' pentru retry manual
-  log.status = 'pending';
-  await log.save();
+  const { log } = prep;
 
   const payload = {
     inspectionId: inspection.id,
@@ -111,7 +131,11 @@ export async function syncInspectionToExternal({
   let result = null;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
-    log.attempts += 1;
+    await withWriteTransaction(async (transaction) => {
+      log.attempts += 1;
+      await log.save({ transaction });
+    });
+
     try {
       result = await callWithTimeout(
         simulator,
@@ -122,8 +146,10 @@ export async function syncInspectionToExternal({
       break;
     } catch (err) {
       lastErr = err;
-      log.lastError = err.message;
-      await log.save();
+      await withWriteTransaction(async (transaction) => {
+        log.lastError = err.message;
+        await log.save({ transaction });
+      });
 
       const canRetry = err.retryable !== false && attempt < maxAttempts;
       if (!canRetry) break;
@@ -135,10 +161,12 @@ export async function syncInspectionToExternal({
   }
 
   if (result) {
-    log.status = 'synced';
-    log.externalRef = result.externalRef;
-    log.lastError = null;
-    await log.save();
+    await withWriteTransaction(async (transaction) => {
+      log.status = 'synced';
+      log.externalRef = result.externalRef;
+      log.lastError = null;
+      await log.save({ transaction });
+    });
 
     return {
       log,
@@ -147,9 +175,11 @@ export async function syncInspectionToExternal({
     };
   }
 
-  log.status = 'failed';
-  log.lastError = lastErr ? lastErr.message : 'Unknown external sync error';
-  await log.save();
+  await withWriteTransaction(async (transaction) => {
+    log.status = 'failed';
+    log.lastError = lastErr ? lastErr.message : 'Unknown external sync error';
+    await log.save({ transaction });
+  });
 
   return {
     log,

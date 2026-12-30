@@ -143,6 +143,21 @@ describe('Auth & Roluri', () => {
     });
     assert.equal(res.status, 403);
   });
+  
+  it('POST /api/auth/login refuză parola trimisă ca număr cu 400', async () => {
+    const res = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'nou@demo.ro',
+        password: 123456,
+      }),
+    });
+    const body = await res.json();
+
+    assert.equal(res.status, 400);
+    assert.equal(body.error.code, 'validation_failed');
+  });
 
   it('GET /api/auth/admin-check permite accesul pentru admin (200)', async () => {
     const loginRes = await fetch(`${baseUrl}/api/auth/login`, {
