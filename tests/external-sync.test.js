@@ -5,11 +5,22 @@ import { externalSimulator } from '../src/services/externalSimulator.js';
 
 let t;
 let inspectionId;
+let draftId;
 
 describe('Integrare externă rezilientă (EXT)', () => {
   before(async () => {
     t = await startTestApp();
 
+    // Inspecție draft (nu trebuie să poată fi sincronizată extern)
+    const draftRes = await t.ana.post('/inspections', {
+      clientId: uuid(),
+      assignmentId: t.assignments.ana.id,
+      answers: fullAnswers(),
+    });
+    assert.equal(draftRes.status, 201);
+    draftId = draftRes.body.data.id;
+
+    // Inspecție submitted (eligibilă pentru sincronizare externă)
     const created = await t.ana.post('/inspections', {
       clientId: uuid(),
       assignmentId: t.assignments.ana.id,
@@ -17,6 +28,12 @@ describe('Integrare externă rezilientă (EXT)', () => {
     });
     assert.equal(created.status, 201);
     inspectionId = created.body.data.id;
+
+    const submitted = await t.ana.post(`/inspections/${inspectionId}/submit`, {
+      version: created.body.data.version,
+    });
+    assert.equal(submitted.status, 200);
+    assert.equal(submitted.body.data.status, 'submitted');
   });
 
   beforeEach(async () => {
@@ -25,6 +42,16 @@ describe('Integrare externă rezilientă (EXT)', () => {
   });
 
   after(() => t.stop());
+
+  it('refuză sincronizarea externă pentru o inspecție draft (409 invalid_status)', async () => {
+    const res = await t.ana.post(`/external/inspections/${draftId}/sync`, {
+      idempotencyKey: 'ext-key-draft-1',
+    });
+
+    assert.equal(res.status, 409);
+    assert.equal(res.body.error.code, 'invalid_status');
+    assert.equal(externalSimulator.getState().calls, 0);
+  });
 
   it('sincronizează o inspecție cu succes (201, externalRef, status synced)', async () => {
     const res = await t.ana.post(`/external/inspections/${inspectionId}/sync`, {
@@ -54,6 +81,35 @@ describe('Integrare externă rezilientă (EXT)', () => {
     assert.equal(second.body.data.duplicate, true);
     assert.equal(second.body.data.log.externalRef, first.body.data.log.externalRef);
     assert.equal(externalSimulator.getState().calls, 1);
+  });
+
+  it('gestionează două cereri simultane cu aceeași idempotencyKey fără SQLITE_BUSY', async () => {
+    const key = 'ext-key-concurrent-1';
+    const [r1, r2] = await Promise.all([
+      t.ana.post(`/external/inspections/${inspectionId}/sync`, { idempotencyKey: key }),
+      t.ana.post(`/external/inspections/${inspectionId}/sync`, { idempotencyKey: key }),
+    ]);
+
+    assert.ok([200, 201].includes(r1.status));
+    assert.ok([200, 201].includes(r2.status));
+    assert.equal(r1.body.data.log.status, 'synced');
+    assert.equal(r2.body.data.log.status, 'synced');
+    assert.equal(r1.body.data.log.externalRef, r2.body.data.log.externalRef);
+    assert.equal(await models.ExternalSyncLog.count({ where: { idempotencyKey: key } }), 1);
+  });
+
+  it('gestionează modul duplicate al simulatorului (marchează duplicate: true și synced)', async () => {
+    await t.admin.post('/external/simulator/configure', { mode: 'duplicate' });
+
+    const res = await t.ana.post(`/external/inspections/${inspectionId}/sync`, {
+      idempotencyKey: 'ext-key-sim-dup-1',
+    });
+
+    assert.equal(res.status, 201);
+    assert.equal(res.body.data.log.status, 'synced');
+    assert.equal(res.body.data.duplicate, true);
+    assert.equal(res.body.data.reused, false);
+    assert.ok(res.body.data.log.externalRef.startsWith('EXT-'));
   });
 
   it('face retry/backoff în modul flaky și reușește la a 3-a încercare', async () => {
