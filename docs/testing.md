@@ -21,7 +21,7 @@ Comenzi:
    - permisiuni (inspectorul primește `403` la configurarea simulatorului și `404` pe inspecțiile altui user)
 
 ## Rezultate coverage (M2)
-- Total teste: **66 pass / 0 fail** (13 suite)
-- Line coverage: **95.44%** (prag ≥70%)
-- Branch coverage: **92.38%** (prag ≥60%)
-- Function coverage: **96.99%**
+- Total teste: **71 pass / 0 fail** (13 suite)
+- Line coverage: **95.69%** (prag ≥70%)
+- Branch coverage: **92.69%** (prag ≥60%)
+- Function coverage: **97.18%**

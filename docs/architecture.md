@@ -49,7 +49,7 @@ Aplicația este un API REST HTTP/JSON construit în Node.js (ES Modules) + Expre
 
 ### Pachetul `EXT` — Integrare externă rezilientă
 - Tabelul `external_sync_logs` asigură deduplicare prin `idempotencyKey` unic, urmărirea numărului de încercări (`attempts`), starea operației (`pending` / `synced` / `failed`), ultima eroare și referința externă (`externalRef`).
-- Integrarea cu simulatorul extern va folosi timeout explicit, retry/backoff limitat și actualizarea atomică a stării în acest tabel.
+- Integrarea cu simulatorul extern folosește timeout explicit, retry/backoff limitat și actualizarea atomică a stării în acest tabel.
 
 ## 5. Mediu și date inițiale
 
