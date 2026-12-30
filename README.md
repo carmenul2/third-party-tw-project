@@ -36,7 +36,9 @@ Aplicație web pentru gestionarea inspecțiilor de teren cu conectivitate instab
 │   │   ├── auth.controller.js
 │   │   ├── externalSync.controller.js
 │   │   ├── inspection.controller.js
-│   │   └── template.controller.js
+│   │   ├── report.controller.js
+│   │   ├── template.controller.js
+│   │   └── user.controller.js
 │   ├── db/
 │   │   ├── seed.js
 │   │   └── transaction.js
@@ -60,7 +62,9 @@ Aplicație web pentru gestionarea inspecțiilor de teren cu conectivitate instab
 │   │   ├── auth.routes.js
 │   │   ├── externalSync.routes.js
 │   │   ├── inspection.routes.js
-│   │   └── template.routes.js
+│   │   ├── report.routes.js
+│   │   ├── template.routes.js
+│   │   └── user.routes.js
 │   ├── services/
 │   │   ├── externalSimulator.js
 │   │   ├── externalSync.service.js
@@ -77,6 +81,7 @@ Aplicație web pentru gestionarea inspecțiilor de teren cu conectivitate instab
     ├── external-sync.test.js
     ├── helpers.js
     ├── inspections.test.js
+    ├── reports-users.test.js
     ├── sync.test.js
     └── templates-assignments.test.js
 ```
@@ -162,6 +167,13 @@ Toate cer autentificare. Un inspector vede doar asignările și inspecțiile pro
 | `POST` | `/api/inspections/:id/submit` | Doar `inspector` | `draft` → `submitted` |
 | `POST` | `/api/inspections/:id/review`, `/api/inspections/:id/reject` | Doar `admin` | `submitted` → `reviewed` / `rejected` |
 | `POST` | `/api/inspections/sync` | Doar `inspector` | Sincronizare offline în lot — vezi [docs/packages/off.md](docs/packages/off.md) |
+
+## Endpoint-uri implementate (M2 — Raport central & utilizatori)
+
+| Metodă | Rută | Acces | Descriere |
+| --- | --- | --- | --- |
+| `GET` | `/api/reports/inspections` | Doar `admin` | Totaluri pe stare, inspector și șablon; filtre `from`, `to` (data creării pe server, UTC), `inspectorId`, `templateId` |
+| `GET` | `/api/users` | Doar `admin` | Listă utilizatori (`role`, `q`, sortare, paginare), pentru alegerea inspectorului la o asignare |
 
 ## Endpoint-uri implementate (M2 — Integrare externă EXT)
 

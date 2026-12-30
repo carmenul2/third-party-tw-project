@@ -35,6 +35,12 @@
 
 **Acceptare:** doar inspecțiile `submitted` pot fi verificate; la `reviewed`, asignarea devine `done`.
 
+### F5 — Raport central (admin)
+1. Adminul cere raportul, opțional pentru o perioadă, un inspector sau un șablon.
+2. Primește totalurile pe stare, pe inspector și pe șablon.
+
+**Acceptare:** totalurile corespund filtrelor; stările fără inspecții apar cu `0`; un inspector primește `403`.
+
 ## 3. Stările unei inspecții
 
 ```mermaid
