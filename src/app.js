@@ -6,6 +6,7 @@ import assignmentRoutes from './routes/assignment.routes.js';
 import inspectionRoutes from './routes/inspection.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { errorBody } from './utils/httpError.js';
+import externalSyncRoutes from './routes/externalSync.routes.js';
 
 const app = express();
 
@@ -25,6 +26,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/templates', templateRoutes);
 app.use('/api/assignments', assignmentRoutes);
 app.use('/api/inspections', inspectionRoutes);
+app.use('/api/external', externalSyncRoutes);
 
 app.use((req, res) => {
   res.status(404).json(errorBody('not_found', 'Ruta nu a fost găsită.'));
