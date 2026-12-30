@@ -18,15 +18,23 @@ Aplicație web pentru gestionarea inspecțiilor de teren cu conectivitate instab
 ├── package.json
 ├── docs/
 │   ├── adr/
+│   │   ├── 001-off-sincronizare.md
+│   │   └── 002-ext-integrare-rezilienta.md
 │   ├── packages/
+│   │   ├── ext.md
+│   │   └── off.md
+│   ├── ai-usage.md
 │   ├── architecture.md
-│   └── requirements.md
+│   ├── capacity.md
+│   ├── requirements.md
+│   └── testing.md
 ├── src/
 │   ├── config/
 │   │   └── database.js
 │   ├── controllers/
 │   │   ├── assignment.controller.js
 │   │   ├── auth.controller.js
+│   │   ├── externalSync.controller.js
 │   │   ├── inspection.controller.js
 │   │   └── template.controller.js
 │   ├── db/
@@ -50,9 +58,12 @@ Aplicație web pentru gestionarea inspecțiilor de teren cu conectivitate instab
 │   ├── routes/
 │   │   ├── assignment.routes.js
 │   │   ├── auth.routes.js
+│   │   ├── externalSync.routes.js
 │   │   ├── inspection.routes.js
 │   │   └── template.routes.js
 │   ├── services/
+│   │   ├── externalSimulator.js
+│   │   ├── externalSync.service.js
 │   │   └── inspection.service.js
 │   ├── utils/
 │   │   ├── httpError.js
@@ -63,6 +74,7 @@ Aplicație web pentru gestionarea inspecțiilor de teren cu conectivitate instab
     ├── auth.test.js
     ├── contract.test.js
     ├── domain.test.js
+    ├── external-sync.test.js
     ├── helpers.js
     ├── inspections.test.js
     ├── sync.test.js
@@ -120,7 +132,7 @@ Serverul pornește implicit pe `http://localhost:3000`. Verificare rapidă: `GET
   npm run coverage
   ```
 
-Testele folosesc o bază de date SQLite în memorie (`:memory:`), deci nu modifică `data/database.sqlite`.
+Toate testele folosesc o bază de date SQLite în memorie (:memory:), deci nu modifică data/database.sqlite.
 
 ## Endpoint-uri implementate (M2 — Auth & bază)
 
@@ -150,6 +162,18 @@ Toate cer autentificare. Un inspector vede doar asignările și inspecțiile pro
 | `POST` | `/api/inspections/:id/submit` | Doar `inspector` | `draft` → `submitted` |
 | `POST` | `/api/inspections/:id/review`, `/api/inspections/:id/reject` | Doar `admin` | `submitted` → `reviewed` / `rejected` |
 | `POST` | `/api/inspections/sync` | Doar `inspector` | Sincronizare offline în lot — vezi [docs/packages/off.md](docs/packages/off.md) |
+
+## Endpoint-uri implementate (M2 — Integrare externă EXT)
+
+Toate cer autentificare. Un inspector poate sincroniza și citi log-urile doar pentru inspecțiile proprii.
+
+| Metodă | Rută | Acces | Descriere |
+| --- | --- | --- | --- |
+| `POST` | `/api/external/inspections/:inspectionId/sync` | Autentificat | Sincronizare externă rezilientă (timeout, retry/backoff, deduplicare pe `idempotencyKey`) — vezi [docs/packages/ext.md](docs/packages/ext.md) |
+| `GET` | `/api/external/inspections/:inspectionId/logs` | Autentificat | Istoricul încercărilor de sincronizare externă pentru o inspecție |
+| `GET` | `/api/external/simulator` | Doar `admin` | Starea curentă a simulatorului extern |
+| `POST` | `/api/external/simulator/configure` | Doar `admin` | Configurează modul simulatorului (`ok`, `timeout`, `error`, `rate_limit`, `duplicate`, `flaky`) |
+| `POST` | `/api/external/simulator/reset` | Doar `admin` | Resetează starea simulatorului extern |
 
 Parametri comuni pentru liste: `page`, `pageSize` (max. 100), `sort`, `order=asc|desc`. Regulile și fluxurile sunt descrise în [docs/requirements.md](docs/requirements.md).
 

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate, authorize } from '../middleware/auth.js';
+import { requireJson } from '../middleware/requireJson.js';
 import {
   triggerSync,
   listSyncLogs,
@@ -10,8 +11,8 @@ import {
 
 const router = Router();
 
-// Toate rutele EXT cer autentificare
-router.use(authenticate);
+// Toate rutele EXT cer autentificare și Content-Type: application/json la metodele cu corp
+router.use(authenticate, requireJson);
 
 // Sincronizare externă pentru o inspecție
 router.post('/inspections/:inspectionId/sync', triggerSync);

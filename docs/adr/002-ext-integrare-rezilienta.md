@@ -52,7 +52,7 @@ Controlul simulatorului (`/api/external/simulator/*`) este restricționat strict
   - `timeout` după 3 încercări (`502`, `status: 'failed'`);
   - erori `500` și `rate_limit` `429` tratate coerent ca `failed`;
   - permisiuni (`403` la configurarea simulatorului de către inspector, `404` pe inspecția altui user).
-- `npm run coverage`: **62 pass / 0 fail**, line coverage **94.67%** (prag ≥70%), branch coverage **92.35%** (prag ≥60%).
+- `npm run coverage`: **62 pass / 0 fail**, line coverage **94.67%** (prag ≥70%), branch coverage **91.84%** (prag ≥60%).
 
 ## Limite
 

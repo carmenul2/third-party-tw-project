@@ -23,5 +23,5 @@ Comenzi:
 ## Rezultate coverage (M2)
 - Total teste: **62 pass / 0 fail** (13 suite)
 - Line coverage: **94.67%** (prag ≥70%)
-- Branch coverage: **92.35%** (prag ≥60%)
+- Branch coverage: **91.84%** (prag ≥60%)
 - Function coverage: **96.89%**
