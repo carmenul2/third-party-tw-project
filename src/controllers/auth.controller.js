@@ -23,19 +23,25 @@ function signToken(user) {
 export async function register(req, res) {
   const { email, password, fullName } = req.body ?? {};
 
-  if (!email || !password || !fullName) {
+  if (
+    typeof email !== 'string' ||
+    typeof password !== 'string' ||
+    typeof fullName !== 'string' ||
+    !email.trim() ||
+    !fullName.trim()
+  ) {
     return res.status(400).json({
       error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Câmpurile email, password și fullName sunt obligatorii.',
+        code: 'validation_failed',
+        message: 'Câmpurile email, password și fullName sunt obligatorii și trebuie să fie text.',
       },
     });
   }
 
-  if (String(password).length < 6) {
+  if (password.length < 6) {
     return res.status(400).json({
       error: {
-        code: 'VALIDATION_ERROR',
+        code: 'validation_failed',
         message: 'Parola trebuie să aibă cel puțin 6 caractere.',
       },
     });
@@ -43,9 +49,9 @@ export async function register(req, res) {
 
   const passwordHash = await bcrypt.hash(password, 10);
   const user = await User.create({
-    email: String(email).trim().toLowerCase(),
+    email: email.trim().toLowerCase(),
     passwordHash,
-    fullName: String(fullName).trim(),
+    fullName: fullName.trim(),
     role: 'inspector', // rolul implicit; nimeni nu își poate da singur admin
   });
 
@@ -56,29 +62,34 @@ export async function register(req, res) {
 export async function login(req, res) {
   const { email, password } = req.body ?? {};
 
-  if (!email || !password) {
+  if (
+    typeof email !== 'string' ||
+    typeof password !== 'string' ||
+    !email.trim() ||
+    !password
+  ) {
     return res.status(400).json({
       error: {
-        code: 'VALIDATION_ERROR',
-        message: 'Câmpurile email și password sunt obligatorii.',
+        code: 'validation_failed',
+        message: 'Câmpurile email și password sunt obligatorii și trebuie să fie text.',
       },
     });
   }
 
   const user = await User.findOne({
-    where: { email: String(email).trim().toLowerCase() },
+    where: { email: email.trim().toLowerCase() },
   });
 
   if (!user) {
     return res.status(401).json({
-      error: { code: 'INVALID_CREDENTIALS', message: 'Email sau parolă incorecte.' },
+      error: { code: 'invalid_credentials', message: 'Email sau parolă incorecte.' },
     });
   }
 
   const isMatch = await bcrypt.compare(password, user.passwordHash);
   if (!isMatch) {
     return res.status(401).json({
-      error: { code: 'INVALID_CREDENTIALS', message: 'Email sau parolă incorecte.' },
+      error: { code: 'invalid_credentials', message: 'Email sau parolă incorecte.' },
     });
   }
 
@@ -90,7 +101,7 @@ export async function me(req, res) {
   const user = await User.findByPk(req.user.id);
   if (!user) {
     return res.status(404).json({
-      error: { code: 'NOT_FOUND', message: 'Utilizatorul nu a fost găsit.' },
+      error: { code: 'not_found', message: 'Utilizatorul nu a fost găsit.' },
     });
   }
   return res.json({ user: sanitizeUser(user) });

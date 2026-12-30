@@ -91,7 +91,7 @@ async function runSeed() {
   for (let i = 1; i <= 32; i++) {
     const assignment = assignments[i % assignments.length];
     const inspector = inspectors.find((u) => u.id === assignment.inspectorId);
-    const status = statuses[i % statuses.length];
+    const status = statuses[Math.floor((i - 1) / 2) % statuses.length];
     const template = templates.find((t) => t.id === assignment.templateId);
 
     const inspection = await Inspection.create({
